@@ -4,11 +4,29 @@ import readline from 'node:readline';
 import { shield, restore } from './shield.js';
 import { useSecret, secretValues, listSecrets } from './vault.js';
 import { record, receipts } from './receipts.js';
+import { ask, PROVIDERS } from './ask.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 export const TOOLS = [
+  {
+    name: 'hush_ask',
+    description: 'Ask another AI (Claude, ChatGPT, Gemini, Grok, DeepSeek, Mistral, or any model on OpenRouter) with private details hidden. Hushkey shields the prompt on this computer, sends it with the user\'s own key from the vault, and restores the real values in the answer. The other AI only sees placeholders.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ai: { type: 'string', enum: [...Object.keys(PROVIDERS), 'claude', 'chatgpt', 'grok'], description: 'Which AI to ask.' },
+        prompt: { type: 'string', description: 'The question or task.' },
+        system: { type: 'string', description: 'Optional instructions for that AI.' },
+        model: { type: 'string', description: 'Model name. Optional if a default is set for this AI.' },
+        names: { type: 'array', items: { type: 'string' }, description: 'Extra names or words to hide for this call.' },
+        max_tokens: { type: 'number', default: 4000 },
+        show_sent: { type: 'boolean', default: false, description: 'Also return exactly what the other AI received.' },
+      },
+      required: ['ai', 'prompt'],
+    },
+  },
   {
     name: 'hush_shield',
     description: 'Hide private details in text before you send it to any AI, API or log. Emails, phones, cards, IBANs, wallets, IPs, amounts, API keys, private keys and the names in the Hushkey list become placeholders like [EMAIL_1]. The same value always gets the same placeholder. Use hush_restore on the answer to put the real values back.',
@@ -82,6 +100,11 @@ export async function callTool(name, args = {}, deps = {}) {
     record({ tool: name, secret: String(args.secret || ''), host: r.host, status: r.status, blocked: !!r.blocked, reason: r.blocked ? r.reason : undefined });
     return text(r, !!r.blocked || r.ok === false);
   }
+  if (name === 'hush_ask') {
+    const r = await ask(args, deps.fetch);
+    record({ tool: name, ai: r.ai || String(args.ai || ''), model: r.model, host: r.host || (PROVIDERS[r.ai] || {}).host, hidden: r.hidden || 0, types: r.types, blocked: !!r.error, reason: r.error });
+    return text(r, !!r.error);
+  }
   if (name === 'hush_receipts') return text(receipts(args));
   return text(`unknown tool: ${name}`, true);
 }
@@ -96,7 +119,7 @@ export async function handle(msg, deps) {
       protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
       capabilities: { tools: {} },
       serverInfo: { name: 'hushkey', version: VERSION },
-      instructions: 'Use hush_shield on any text with private details before sending it to another AI or service, and hush_restore on the reply. Use hush_use to call APIs with vault keys; never ask the user to paste keys.',
+      instructions: 'Use hush_shield on any text with private details before sending it to another AI or service, and hush_restore on the reply. Use hush_ask to ask another AI with details hidden. Use hush_use to call APIs with vault keys; never ask the user to paste keys.',
     });
   }
   if (id === undefined || id === null) return null; // notification

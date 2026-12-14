@@ -46,6 +46,8 @@ export function loadConfig() {
     names: Array.isArray(c.names) ? c.names : [],
     words: Array.isArray(c.words) ? c.words : [],
     hide: Object.assign({ AMOUNT: true, IP: true }, c.hide || {}),
+    models: c.models && typeof c.models === 'object' ? c.models : {},
+    keys: c.keys && typeof c.keys === 'object' ? c.keys : {},
   };
 }
 

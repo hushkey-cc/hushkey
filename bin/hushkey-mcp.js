@@ -4,6 +4,7 @@ import { serve, VERSION } from '../src/server.js';
 import { addSecret, removeSecret, listSecrets } from '../src/vault.js';
 import { shield, restore, forgetMap, loadConfig } from '../src/shield.js';
 import { receipts } from '../src/receipts.js';
+import { PROVIDERS } from '../src/ask.js';
 import { readJson, writeJson, home } from '../src/store.js';
 
 const argv = process.argv.slice(2);
@@ -42,6 +43,8 @@ const HELP = `Hushkey ${VERSION}: privacy shield and key vault for AI agents
   hushkey-mcp vault remove NAME
   hushkey-mcp names add "Ethan Walker"  always hide this name
   hushkey-mcp names list | names remove "Ethan Walker"
+  hushkey-mcp ai list                 AIs hush_ask can use, their host and model
+  hushkey-mcp ai model AI MODEL       default model for an AI (e.g. ai model openai MODEL)
   hushkey-mcp try "some text"         see what the AI would see
   hushkey-mcp receipts [all]          what Hushkey did (UTC)
   hushkey-mcp forget                  clear all placeholders
@@ -85,6 +88,23 @@ async function main() {
     if (sub === 'add' && n) { if (!c.names.includes(n)) c.names.push(n); writeJson('config.json', c); return console.log(`Will always hide "${n}".`); }
     if (sub === 'remove' && n) { c.names = c.names.filter(x => x !== n); writeJson('config.json', c); return console.log(`Removed "${n}".`); }
     if (sub === 'list') return console.log(loadConfig().names.join('\n') || 'No names yet.');
+  }
+
+  if (cmd === 'ai') {
+    const c = readJson('config.json', {});
+    c.models = c.models || {};
+    if (sub === 'model' && rest[0] && rest[1]) {
+      if (!PROVIDERS[rest[0]]) throw new Error('unknown AI. Try: ' + Object.keys(PROVIDERS).join(', '));
+      c.models[rest[0]] = rest[1]; writeJson('config.json', c);
+      return console.log(`hush_ask will use ${rest[1]} for ${rest[0]}.`);
+    }
+    if (sub === 'list') {
+      for (const [id, p] of Object.entries(PROVIDERS)) {
+        const m = c.models[id] || p.model || '(set with: ai model ' + id + ' MODEL)';
+        console.log(`${id.padEnd(11)} key "${id}" -> ${p.host.padEnd(34)} model ${m}`);
+      }
+      return;
+    }
   }
 
   if (cmd === 'try') {

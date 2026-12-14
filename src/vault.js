@@ -104,3 +104,11 @@ export async function useSecret({ secret, method = 'GET', url, headers = {}, bod
     body: scrub(text, s.value), truncated, host,
   };
 }
+
+// For hush_ask: the key for a provider, only if its owner allowed that host.
+export function resolveSecret(name, host) {
+  const s = load().secrets[String(name || '').toLowerCase()];
+  if (!s) return { error: `no key named "${name}" in the vault. Add it with: hushkey-mcp vault add ${name} --host ${host}` };
+  if (!s.hosts.includes(host)) return { error: `"${name}" may only be sent to: ${s.hosts.join(', ')} (needs ${host})` };
+  return { value: s.value };
+}

@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.1.0%20early%20preview-5fe3a8?style=flat-square&labelColor=14161b" alt="version">
+  <img src="https://img.shields.io/badge/version-0.2.0%20early%20preview-5fe3a8?style=flat-square&labelColor=14161b" alt="version">
   <img src="https://img.shields.io/badge/protocol-MCP-5fe3a8?style=flat-square&labelColor=14161b" alt="MCP">
   <img src="https://img.shields.io/badge/dependencies-0-5fe3a8?style=flat-square&labelColor=14161b" alt="no dependencies">
   <img src="https://img.shields.io/badge/npm-not%20published%20yet-8b939e?style=flat-square&labelColor=14161b" alt="npm not published">
 </p>
 
 > [!NOTE]
-> **0.1.0 is an early preview.** Four of the six tools work today: `hush_shield`, `hush_restore`, `hush_use`, `hush_receipts`. `hush_ask` and `hush_sign` are planned, not live yet. Not on npm yet: install from GitHub (below).
+> **0.2.0 is an early preview.** Five of the six tools work today: `hush_ask`, `hush_shield`, `hush_restore`, `hush_use`, `hush_receipts`. `hush_sign` is planned. Not on npm yet: install from GitHub (below).
 
 ## What it does
 
@@ -35,6 +35,28 @@ Found automatically: emails, phone numbers, card numbers (Luhn checked), IBANs, 
 Names: Hushkey hides the names **you add** (`names add "Ethan Walker"`, which also hides "Ethan" and "Walker"), plus any names the agent passes in. It does not guess names on its own yet.
 
 The same value always gets the same placeholder. API keys and private keys are hidden for good: `hush_restore` never puts them back.
+
+### 💬 Ask any AI, shielded
+
+```text
+agent calls   →  hush_ask(ai: "claude", "Reply to Ethan Walker about the $12,400 invoice")
+Claude sees   →  "Reply to [NAME_1] about the [AMOUNT_1] invoice"
+agent gets    →  "Hi Ethan Walker, about the $12,400 invoice…"
+```
+
+Works with Claude, ChatGPT, Gemini, Grok (xAI), DeepSeek, Mistral, and any model on OpenRouter. It uses **your own key** from the vault, sent only to that AI's official host. Add `show_sent: true` to see exactly what the other AI received.
+
+| AI | Vault key name | Allowed host | Model |
+|---|---|---|---|
+| `anthropic` (or `claude`) | `anthropic` | `api.anthropic.com` | `claude-opus-5-5` by default |
+| `openai` (or `chatgpt`) | `openai` | `api.openai.com` | you choose |
+| `gemini` | `gemini` | `generativelanguage.googleapis.com` | you choose |
+| `xai` (or `grok`) | `xai` | `api.x.ai` | you choose |
+| `deepseek` | `deepseek` | `api.deepseek.com` | you choose |
+| `mistral` | `mistral` | `api.mistral.ai` | you choose |
+| `openrouter` | `openrouter` | `openrouter.ai` | you choose |
+
+Set a default model once with `hushkey-mcp ai model openai MODEL_NAME`, or pass `model` in the call. Hushkey does not guess model names.
 
 ### 🔑 Vault: use a key without seeing it
 
@@ -56,11 +78,11 @@ Each key is locked to the hosts you allow. A call to any other host is blocked b
 
 | Tool | Status | What it does |
 |---|---|---|
+| `hush_ask` | ✅ 0.2.0 | Hide, ask the AI you chose with your own key, restore |
 | `hush_shield` | ✅ 0.1.0 | Hide private details, return the shielded text |
 | `hush_restore` | ✅ 0.1.0 | Put the real values back (never keys) |
 | `hush_use` | ✅ 0.1.0 | Call an API with a vault key, without seeing it |
 | `hush_receipts` | ✅ 0.1.0 | The local record, UTC |
-| `hush_ask` | planned | Shield, ask any AI, restore, in one call |
 | `hush_sign` | planned | Sign a wallet payment only within your limits |
 
 ## Install
@@ -80,7 +102,7 @@ You need [Node.js](https://nodejs.org) 18 or newer.
 }
 ```
 
-Restart the app. You should see the four `hush_` tools.
+Restart the app. You should see the five `hush_` tools.
 
 **2. Optional: add names and keys** in a terminal:
 
@@ -93,6 +115,12 @@ npx -y github:hushkey-cc/hushkey vault add stripe --host api.stripe.com
 ```
 
 The second command asks you to paste the key. What you paste is not shown and is never sent to any AI.
+
+To use `hush_ask` with Claude, add your Anthropic key the same way:
+
+```bash
+npx -y github:hushkey-cc/hushkey vault add anthropic --host api.anthropic.com
+```
 
 **3. Try it without an agent:**
 
@@ -108,6 +136,8 @@ hushkey-mcp vault add NAME --host HOST [--host HOST2] [--header H] [--prefix P]
 hushkey-mcp vault list              key names and allowed hosts (never values)
 hushkey-mcp vault remove NAME
 hushkey-mcp names add "Ethan Walker" | names list | names remove "Ethan Walker"
+hushkey-mcp ai list                 AIs hush_ask can use
+hushkey-mcp ai model AI MODEL       default model for an AI
 hushkey-mcp try "some text"         see what the AI would see
 hushkey-mcp receipts [all]          what Hushkey did (UTC)
 hushkey-mcp forget                  clear all placeholders
@@ -133,6 +163,7 @@ Said plainly: the encryption protects the files if they are copied on their own,
 ## Limits, said honestly
 
 - Detection is pattern based. It will miss some things (names you did not add, unusual key formats) and can sometimes hide something that is not private. Check `try` with your own text.
+- `hush_ask` sends the shielded text to the AI you chose, under your own account with that AI. Their terms and data rules apply to what they receive.
 - Shield protects what goes **out through Hushkey**. If your agent sends text another way, Hushkey cannot see it.
 - Early preview. Not audited. Do not rely on it alone for anything critical.
 
