@@ -9,118 +9,141 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/status-concept%20%C2%B7%20not%20live%20yet-5fe3a8?style=flat-square&labelColor=14161b" alt="status">
+  <img src="https://img.shields.io/badge/version-0.1.0%20early%20preview-5fe3a8?style=flat-square&labelColor=14161b" alt="version">
   <img src="https://img.shields.io/badge/protocol-MCP-5fe3a8?style=flat-square&labelColor=14161b" alt="MCP">
-  <img src="https://img.shields.io/badge/package-not%20published-8b939e?style=flat-square&labelColor=14161b" alt="package not published">
+  <img src="https://img.shields.io/badge/dependencies-0-5fe3a8?style=flat-square&labelColor=14161b" alt="no dependencies">
+  <img src="https://img.shields.io/badge/npm-not%20published%20yet-8b939e?style=flat-square&labelColor=14161b" alt="npm not published">
 </p>
 
 > [!NOTE]
-> Hushkey is in the **concept stage**. The website demos run in your browser and send nothing anywhere. The MCP package described below is **planned, not live yet**.
+> **0.1.0 is an early preview.** Four of the six tools work today: `hush_shield`, `hush_restore`, `hush_use`, `hush_receipts`. `hush_ask` and `hush_sign` are planned, not live yet. Not on npm yet: install from GitHub (below).
 
-## The problem
+## What it does
 
-AI agents now do real work: answer email, review contracts, pay invoices, call APIs. To do that, they send your private details to whichever AI they use, and they hold your API keys and wallet keys in plain text.
-
-## What Hushkey does
-
-Hushkey runs **on your computer**, between your agent and any AI.
+Hushkey is a small MCP server that runs **on your computer**, next to your AI agent (Claude Desktop, Claude Code, Cursor, Windsurf, or any MCP client).
 
 ### 🛡️ Shield: hide it before it leaves
 
 ```text
-your agent wrote   →  Email Ethan at ethan@acme-mail.com about the $12,400 invoice
-the AI receives    →  Email [NAME_1] at [EMAIL_1] about the [AMOUNT_1] invoice
-answer, at home    →  "Hi Ethan, about the $12,400 invoice…"
+your agent has   →  Email Ethan Walker at ethan@acme-mail.com about the $12,400 invoice
+the AI receives  →  Email [NAME_1] at [EMAIL_1] about the [AMOUNT_1] invoice
+back at home     →  "Hi Ethan Walker, about the $12,400 invoice…"
 ```
 
-Detects names, emails, phone numbers, wallet addresses, card numbers, secret keys and amounts. The real values stay in a local map and are put back into the answer.
+Found automatically: emails, phone numbers, card numbers (Luhn checked), IBANs, wallet addresses (EVM, Bitcoin), IP addresses, amounts, API keys (Stripe, OpenAI, Anthropic, GitHub, AWS, Google, Slack, JWT), private keys.
 
-### 🔑 Vault: keys stay home too
+Names: Hushkey hides the names **you add** (`names add "Ethan Walker"`, which also hides "Ethan" and "Walker"), plus any names the agent passes in. It does not guess names on its own yet.
+
+The same value always gets the same placeholder. API keys and private keys are hidden for good: `hush_restore` never puts them back.
+
+### 🔑 Vault: use a key without seeing it
+
+You add a key from your own terminal. The AI never sees it, only its name.
 
 ```text
-the AI asks     →  hush_use(secret: "stripe", POST /v1/refunds)
-Hushkey         →  finds "stripe" in the Vault, checks Rules, adds the real key
-the service     →  200 OK
-the AI gets     →  "refund done"   (no key, ever)
+agent calls   →  hush_use(secret: "stripe", POST https://api.stripe.com/v1/refunds)
+Hushkey       →  adds the key on your computer, checks the host is allowed, sends
+agent gets    →  200 OK + the response, with the key scrubbed out
 ```
 
-The AI only knows a key's **name**. There is no tool that returns a key. If the AI asks to see one, Hushkey refuses and writes it in the receipt.
+Each key is locked to the hosts you allow. A call to any other host is blocked before anything is sent. HTTPS only, no redirects followed, the agent cannot set the auth header itself.
 
-### 🚦 Rules: a firewall for your agent
+### 🧾 Receipts
 
-- Never send files from a folder (for example `/finance`)
-- Only send to AIs on your approved list
-- Block secret keys and seed words completely
-- Spending limits for the wallet, for example **$50 a day**: anything over waits for you
+`hush_receipts` shows what happened today: calls, how many values were hidden, what was blocked. Counts and types only, never the values. Times are UTC.
 
-### 🧾 Receipt: proof, not promises
+## Tools
 
-Every call gets a receipt made on your computer: time in UTC, which AI, which kinds of data were hidden, and a SHA-256 fingerprint of the answer. Optional: anchor the fingerprint on a public chain.
-
-## How it fits
-
-```mermaid
-sequenceDiagram
-    participant A as Your agent
-    participant H as Hushkey (your computer)
-    participant AI as Any AI
-    participant S as Service (API / chain)
-    A->>H: hush_ask("Email Ethan about the $12,400 invoice")
-    H->>H: Shield: Ethan → [NAME_1], $12,400 → [AMOUNT_1]
-    H->>AI: "Email [NAME_1] about the [AMOUNT_1] invoice"
-    AI-->>H: "Hi [NAME_1], about the [AMOUNT_1] invoice…"
-    H-->>A: "Hi Ethan, about the $12,400 invoice…"
-    A->>H: hush_use(secret: "stripe", POST /v1/refunds)
-    H->>H: Rules check ✓, add real key
-    H->>S: request with the real key
-    S-->>H: 200 OK
-    H-->>A: "refund done" + receipt
-```
-
-## Planned MCP tools
-
-| Tool | What it does | Status |
+| Tool | Status | What it does |
 |---|---|---|
-| `hush_ask` | Hide, send to the AI you chose, restore. One call. | planned |
-| `hush_shield` | Return the shielded text only. | planned |
-| `hush_restore` | Swap placeholders back to the real values. | planned |
-| `hush_use` | Call an API with a key from the Vault, by name. | planned |
-| `hush_sign` | Sign a wallet payment, only inside your Rules. | planned |
-| `hush_receipts` | Show what was hidden, sent where, and when. | planned |
+| `hush_shield` | ✅ 0.1.0 | Hide private details, return the shielded text |
+| `hush_restore` | ✅ 0.1.0 | Put the real values back (never keys) |
+| `hush_use` | ✅ 0.1.0 | Call an API with a vault key, without seeing it |
+| `hush_receipts` | ✅ 0.1.0 | The local record, UTC |
+| `hush_ask` | planned | Shield, ask any AI, restore, in one call |
+| `hush_sign` | planned | Sign a wallet payment only within your limits |
 
-Planned config (one entry in your MCP config):
+## Install
+
+You need [Node.js](https://nodejs.org) 18 or newer.
+
+**1. Add Hushkey to your MCP client.** For Claude Desktop, open *Settings → Developer → Edit Config* and add:
 
 ```json
 {
   "mcpServers": {
     "hushkey": {
       "command": "npx",
-      "args": ["hushkey-mcp"]
+      "args": ["-y", "github:hushkey-cc/hushkey"]
     }
   }
 }
 ```
 
-> The `hushkey-mcp` package is **not published yet**. Do not install anything with that name until it is announced here and on hushkey.cc.
+Restart the app. You should see the four `hush_` tools.
 
-## Roadmap
+**2. Optional: add names and keys** in a terminal:
 
-- [x] Concept and live demo website: [hushkey.cc](https://hushkey.cc)
-- [ ] Shield preview: local MCP server for a small group first
-- [ ] Vault: `hush_use` and `hush_sign` with Rules
-- [ ] Receipts with optional on-chain anchor
-- [ ] Public release
+```bash
+npx -y github:hushkey-cc/hushkey names add "Ethan Walker"
+```
 
-## FAQ
+```bash
+npx -y github:hushkey-cc/hushkey vault add stripe --host api.stripe.com
+```
 
-**Does Hushkey see my data?** It runs on your computer. The real values never leave it.
+The second command asks you to paste the key. What you paste is not shown and is never sent to any AI.
 
-**Which AIs work?** Any AI your agent already uses. The AI only sees placeholders and key names.
+**3. Try it without an agent:**
 
-**Can the AI get a key out of the Vault?** No. Keys can be used, never shown.
+```bash
+npx -y github:hushkey-cc/hushkey try "Pay 500 USDC to 0x7a3F9c2b8e1d4a6f0b5c3e7d9a1f2b4c6d8e0a1b"
+```
 
-**Is it live?** Not yet. This repo is where the first preview will appear.
+## All commands
 
----
+```text
+hushkey-mcp                         start the MCP server (your agent runs this)
+hushkey-mcp vault add NAME --host HOST [--host HOST2] [--header H] [--prefix P]
+hushkey-mcp vault list              key names and allowed hosts (never values)
+hushkey-mcp vault remove NAME
+hushkey-mcp names add "Ethan Walker" | names list | names remove "Ethan Walker"
+hushkey-mcp try "some text"         see what the AI would see
+hushkey-mcp receipts [all]          what Hushkey did (UTC)
+hushkey-mcp forget                  clear all placeholders
+hushkey-mcp where                   show the data folder
+```
 
-<p align="center"><sub>Hushkey · the privacy shield for AI agents · <a href="https://hushkey.cc">hushkey.cc</a></sub></p>
+Keys that use a header other than `Authorization: Bearer`: for example `--header x-api-key --prefix ""`.
+
+## Where your data lives
+
+Everything stays in one folder on your computer: `~/.hushkey` (or the folder in `HUSHKEY_HOME`). Nothing is sent to Hushkey. There is no Hushkey server.
+
+| File | What |
+|---|---|
+| `vault.enc` | your keys, encrypted (AES-256-GCM) |
+| `map.enc` | placeholders and their real values, encrypted |
+| `master.key` | the key for the two files above, readable only by you |
+| `config.json` | your names list |
+| `receipts.jsonl` | counts and types only, UTC |
+
+Said plainly: the encryption protects the files if they are copied on their own, for example into a backup or a sync folder. It does not protect against a program that can already read every file as you.
+
+## Limits, said honestly
+
+- Detection is pattern based. It will miss some things (names you did not add, unusual key formats) and can sometimes hide something that is not private. Check `try` with your own text.
+- Shield protects what goes **out through Hushkey**. If your agent sends text another way, Hushkey cannot see it.
+- Early preview. Not audited. Do not rely on it alone for anything critical.
+
+## Development
+
+```bash
+npm test
+```
+
+No dependencies. Tests run on Node's built-in test runner, including a real stdio MCP session.
+
+## License
+
+MIT
