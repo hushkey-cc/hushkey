@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.2.0%20early%20preview-5fe3a8?style=flat-square&labelColor=14161b" alt="version">
+  <img src="https://img.shields.io/badge/version-0.2.1%20early%20preview-5fe3a8?style=flat-square&labelColor=14161b" alt="version">
   <img src="https://img.shields.io/badge/protocol-MCP-5fe3a8?style=flat-square&labelColor=14161b" alt="MCP">
   <img src="https://img.shields.io/badge/dependencies-0-5fe3a8?style=flat-square&labelColor=14161b" alt="no dependencies">
   <img src="https://img.shields.io/badge/npm-not%20published%20yet-8b939e?style=flat-square&labelColor=14161b" alt="npm not published">
 </p>
 
 > [!NOTE]
-> **0.2.0 is an early preview.** Five of the six tools work today: `hush_ask`, `hush_shield`, `hush_restore`, `hush_use`, `hush_receipts`. `hush_sign` is planned. Not on npm yet: install from GitHub (below).
+> **0.2.1 is an early preview.** Five of the six tools work today: `hush_ask`, `hush_shield`, `hush_restore`, `hush_use`, `hush_receipts`. `hush_sign` is planned. Not on npm yet: install from GitHub (below).
 
 ## What it does
 
@@ -104,6 +104,21 @@ You need [Node.js](https://nodejs.org) 18 or newer.
 
 Restart the app. You should see the five `hush_` tools.
 
+On **Windows**, if the app cannot start `npx`, use this instead:
+
+```json
+{
+  "mcpServers": {
+    "hushkey": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "github:hushkey-cc/hushkey"]
+    }
+  }
+}
+```
+
+For **Claude Code**, save the same JSON as `.mcp.json` in your project folder.
+
 **2. Optional: add names and keys** in a terminal:
 
 ```bash
@@ -166,6 +181,10 @@ Said plainly: the encryption protects the files if they are copied on their own,
 - `hush_ask` sends the shielded text to the AI you chose, under your own account with that AI. Their terms and data rules apply to what they receive.
 - Shield protects what goes **out through Hushkey**. If your agent sends text another way, Hushkey cannot see it.
 - Early preview. Not audited. Do not rely on it alone for anything critical.
+
+## Security
+
+Found a problem? Please report it privately: open the **Security** tab of this repo and click **Report a vulnerability**. What counts, and what Hushkey does not protect against, is in [SECURITY.md](SECURITY.md).
 
 ## Development
 

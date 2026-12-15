@@ -6,7 +6,7 @@ import { useSecret, secretValues, listSecrets } from './vault.js';
 import { record, receipts } from './receipts.js';
 import { ask, PROVIDERS } from './ask.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 export const TOOLS = [
