@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 · 2026-12-15 (UTC)
+
+- New command `doctor`: checks that Hushkey is ready on this computer and says how to fix each problem.
+  - Node.js version, data folder can be written (and is private on Mac/Linux).
+  - Vault opens. Shows key names only, never values.
+  - Shield self test: hides and restores test values, then puts the placeholder file back exactly as it was.
+  - MCP server answers and lists its tools.
+  - Which AIs `hush_ask` is ready for, and keys locked to the wrong host.
+  - Finds Hushkey in Claude Desktop, Claude Code, Cursor, VS Code and Windsurf configs. Flags broken JSON, `mcpServers` vs `servers` in VS Code, and plain `npx` on Windows.
+- `doctor --json` for machine output. Exit code 1 when something needs fixing.
+
 ## 0.2.1 · 2026-12-15 (UTC)
 
 - Security policy (`SECURITY.md`): how to report a problem privately, what is in scope, and what Hushkey does not protect against.

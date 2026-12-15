@@ -6,6 +6,7 @@ import { shield, restore, forgetMap, loadConfig } from '../src/shield.js';
 import { receipts } from '../src/receipts.js';
 import { PROVIDERS } from '../src/ask.js';
 import { readJson, writeJson, home } from '../src/store.js';
+import { doctor, formatDoctor } from '../src/doctor.js';
 
 const argv = process.argv.slice(2);
 const [cmd, sub, ...rest] = argv;
@@ -48,6 +49,7 @@ const HELP = `Hushkey ${VERSION}: privacy shield and key vault for AI agents
   hushkey-mcp try "some text"         see what the AI would see
   hushkey-mcp receipts [all]          what Hushkey did (UTC)
   hushkey-mcp forget                  clear all placeholders
+  hushkey-mcp doctor [--json]         check that Hushkey is ready on this computer
   hushkey-mcp where                   show the data folder
 
 Data folder: ${home()}`;
@@ -57,6 +59,12 @@ async function main() {
   if (cmd === '--version' || cmd === '-v') return console.log(VERSION);
   if (cmd === 'help' || cmd === '--help' || cmd === '-h') return console.log(HELP);
   if (cmd === 'where') return console.log(home());
+  if (cmd === 'doctor') {
+    const d = await doctor();
+    console.log(sub === '--json' ? JSON.stringify(d, null, 2) : formatDoctor(d));
+    if (!d.ok) process.exitCode = 1;
+    return;
+  }
 
   if (cmd === 'vault') {
     if (sub === 'add') {

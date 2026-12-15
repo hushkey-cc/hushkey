@@ -143,6 +143,16 @@ npx -y github:hushkey-cc/hushkey vault add anthropic --host api.anthropic.com
 npx -y github:hushkey-cc/hushkey try "Pay 500 USDC to 0x7a3F9c2b8e1d4a6f0b5c3e7d9a1f2b4c6d8e0a1b"
 ```
 
+**4. Check that everything is ready:**
+
+```bash
+npx -y github:hushkey-cc/hushkey doctor
+```
+
+`doctor` checks Node.js, the data folder, the vault, a shield self test, the MCP server, your `hush_ask` keys and the config files of Claude Desktop, Claude Code, Cursor, VS Code and Windsurf. Each problem comes with the fix. It shows key names only, never values. Add `--json` for machine output.
+
+Not sure what to paste where? [hushkey.cc/setup](https://hushkey.cc/setup) gives the right block for your app and computer.
+
 ## All commands
 
 ```text
@@ -156,6 +166,7 @@ hushkey-mcp ai model AI MODEL       default model for an AI
 hushkey-mcp try "some text"         see what the AI would see
 hushkey-mcp receipts [all]          what Hushkey did (UTC)
 hushkey-mcp forget                  clear all placeholders
+hushkey-mcp doctor [--json]         check that Hushkey is ready on this computer
 hushkey-mcp where                   show the data folder
 ```
 
