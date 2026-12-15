@@ -12,7 +12,7 @@ const MAX_BODY = 20000;
 function load() { return readEnc(FILE, { secrets: {} }); }
 function save(v) { writeEnc(FILE, v); }
 
-export function addSecret(name, value, { hosts, header = 'Authorization', prefix = 'Bearer ' } = {}) {
+export function addSecret(name, value, { hosts, header = 'Authorization', prefix = 'Bearer ', approve = 'off' } = {}) {
   name = String(name || '').toLowerCase();
   if (!NAME_RE.test(name)) throw new Error('name: use a-z, 0-9, - or _ (max 40)');
   if (typeof value !== 'string' || value.trim().length < 6) throw new Error('the key looks too short');
@@ -20,10 +20,11 @@ export function addSecret(name, value, { hosts, header = 'Authorization', prefix
   if (!hosts.length) throw new Error('give at least one allowed host, e.g. --host api.stripe.com');
   for (const h of hosts) if (!HOST_RE.test(h)) throw new Error('not a host name: ' + h);
   if (!/^[A-Za-z0-9-]{1,64}$/.test(header)) throw new Error('bad header name');
+  if (!['off', 'write', 'all'].includes(approve)) throw new Error('--approve must be off, write or all');
   const v = load();
-  v.secrets[name] = { value: value.trim(), hosts, header, prefix, added_utc: new Date().toISOString() };
+  v.secrets[name] = { value: value.trim(), hosts, header, prefix, approve, added_utc: new Date().toISOString() };
   save(v);
-  return { name, hosts, header };
+  return { name, hosts, header, approve };
 }
 
 export function removeSecret(name) {
@@ -37,8 +38,24 @@ export function removeSecret(name) {
 // Names and rules only. Values never leave this file.
 export function listSecrets() {
   return Object.entries(load().secrets).map(([name, s]) => ({
-    name, hosts: s.hosts, header: s.header, added_utc: s.added_utc,
+    name, hosts: s.hosts, header: s.header, approve: s.approve || 'off', added_utc: s.added_utc,
   }));
+}
+
+// Approval rule for a key: off, write or all. Unknown keys: off.
+export function approveRule(name) {
+  const s = load().secrets[String(name || '').toLowerCase()];
+  return (s && s.approve) || 'off';
+}
+
+export function setApproveRule(name, rule) {
+  if (!['off', 'write', 'all'].includes(rule)) throw new Error('rule must be off, write or all');
+  const v = load();
+  const s = v.secrets[String(name || '').toLowerCase()];
+  if (!s) return false;
+  s.approve = rule;
+  save(v);
+  return true;
 }
 
 export function secretValues() {

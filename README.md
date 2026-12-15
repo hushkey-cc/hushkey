@@ -70,6 +70,25 @@ agent gets    →  200 OK + the response, with the key scrubbed out
 
 Each key is locked to the hosts you allow. A call to any other host is blocked before anything is sent. HTTPS only, no redirects followed, the agent cannot set the auth header itself.
 
+### ✋ Approve-to-send
+
+A key can ask for your OK before Hushkey sends with it. If an agent is tricked by a web page or a file into calling an API, the call waits for you.
+
+```bash
+npx -y github:hushkey-cc/hushkey vault approve stripe write
+```
+
+- `off`: never ask (default)
+- `write`: ask before POST, PUT, PATCH and DELETE
+- `all`: ask before every call
+
+How you say OK:
+
+1. **In the app**, if it supports MCP elicitation: an Allow / Decline prompt with the exact method, URL and key name. The agent cannot answer it for you.
+2. **In your own terminal** otherwise: the agent tells you a code, you run `hushkey-mcp approve CODE`, check the details and type `yes`. It allows that exact request once, within 10 minutes. `hushkey-mcp approve` lists what is waiting, `deny CODE` refuses.
+
+`approve` only works in a terminal you type in. An agent that can type into a real terminal as you could still get around it, so keep an eye on what it runs.
+
 ### 🧾 Receipts
 
 `hush_receipts` shows what happened today: calls, how many values were hidden, what was blocked. Counts and types only, never the values. Times are UTC.
@@ -158,6 +177,7 @@ Not sure what to paste where? [hushkey.cc/setup](https://hushkey.cc/setup) gives
 ```text
 hushkey-mcp                         start the MCP server (your agent runs this)
 hushkey-mcp vault add NAME --host HOST [--host HOST2] [--header H] [--prefix P]
+hushkey-mcp vault approve NAME off|write|all   ask you before sending
 hushkey-mcp vault list              key names and allowed hosts (never values)
 hushkey-mcp vault remove NAME
 hushkey-mcp names add "Ethan Walker" | names list | names remove "Ethan Walker"
@@ -166,6 +186,8 @@ hushkey-mcp ai model AI MODEL       default model for an AI
 hushkey-mcp try "some text"         see what the AI would see
 hushkey-mcp receipts [all]          what Hushkey did (UTC)
 hushkey-mcp forget                  clear all placeholders
+hushkey-mcp approve [CODE]          list waiting requests, or allow one
+hushkey-mcp deny CODE               refuse a waiting request
 hushkey-mcp doctor [--json]         check that Hushkey is ready on this computer
 hushkey-mcp where                   show the data folder
 ```
@@ -191,6 +213,7 @@ Said plainly: the encryption protects the files if they are copied on their own,
 - Detection is pattern based. It will miss some things (names you did not add, unusual key formats) and can sometimes hide something that is not private. Check `try` with your own text.
 - `hush_ask` sends the shielded text to the AI you chose, under your own account with that AI. Their terms and data rules apply to what they receive.
 - Shield protects what goes **out through Hushkey**. If your agent sends text another way, Hushkey cannot see it.
+- Approve-to-send stops an agent that runs on its own. It does not stop someone who already controls your computer or your terminal.
 - Early preview. Not audited. Do not rely on it alone for anything critical.
 
 ## Security

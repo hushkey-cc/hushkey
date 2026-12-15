@@ -60,6 +60,16 @@ function readAnswer(p, j) {
   return { text: c?.message?.content || '', model: j.model, truncated: c?.finish_reason === 'length' };
 }
 
+// Which key and host a hush_ask call would use (for approvals).
+export function askTarget(args) {
+  const name = String(args.ai || '').toLowerCase().trim();
+  const id = ALIAS[name] || name;
+  const p = PROVIDERS[id];
+  if (!p) return null;
+  const cfg = loadConfig();
+  return { id, host: p.host, key: String(args.key || cfg.keys[id] || id).toLowerCase() };
+}
+
 export async function ask(args, fetchImpl = fetch) {
   const name = String(args.ai || '').toLowerCase().trim();
   const id = ALIAS[name] || name;

@@ -76,8 +76,8 @@ test('old Node is a fail', async () => {
 test('CLI: doctor and doctor --json', () => {
   const bin = fileURLToPath(new URL('../bin/hushkey-mcp.js', import.meta.url));
   const a = spawnSync(process.execPath, [bin, 'doctor'], { env: process.env, encoding: 'utf8' });
-  assert.match(a.stdout, /Hushkey 0\.3\.0 doctor/);
+  assert.match(a.stdout, /Hushkey \d+\.\d+\.\d+ doctor/);
   assert.match(a.stdout, /\[ok\]  MCP server/);
   const j = JSON.parse(spawnSync(process.execPath, [bin, 'doctor', '--json'], { env: process.env, encoding: 'utf8' }).stdout);
-  assert.equal(j.version, '0.3.0');
+  assert.match(j.version, /^\d+\.\d+\.\d+$/);
 });

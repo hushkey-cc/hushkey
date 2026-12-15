@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 · 2026-12-15 (UTC)
+
+- Approve-to-send: a key can ask for your OK before Hushkey sends with it, for `hush_use` and `hush_ask`.
+  - Rules per key: `off` (default), `write` (POST, PUT, PATCH, DELETE), `all`.
+  - Set with `vault add ... --approve write` or `vault approve NAME write`.
+  - In apps that support MCP elicitation: an Allow / Decline prompt with the exact method, URL and key name.
+  - Elsewhere: `hushkey-mcp approve CODE` in your own terminal, typed `yes`. One exact request, once, within 10 minutes. `approve` refuses to run without a real terminal.
+  - `deny CODE` refuses. Approvals and refusals show in receipts (no values).
+- `doctor` now shows which keys send without asking.
+- `vault list` shows each key's approval rule.
+
 ## 0.3.0 · 2026-12-15 (UTC)
 
 - New command `doctor`: checks that Hushkey is ready on this computer and says how to fix each problem.

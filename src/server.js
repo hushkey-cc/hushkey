@@ -2,11 +2,12 @@
 // No dependencies, so there is less code to trust.
 import readline from 'node:readline';
 import { shield, restore } from './shield.js';
-import { useSecret, secretValues, listSecrets } from './vault.js';
+import { useSecret, secretValues, listSecrets, approveRule } from './vault.js';
+import { gate } from './approve.js';
 import { record, receipts } from './receipts.js';
-import { ask, PROVIDERS } from './ask.js';
+import { ask, askTarget, PROVIDERS } from './ask.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 export const TOOLS = [
@@ -50,7 +51,7 @@ export const TOOLS = [
   },
   {
     name: 'hush_use',
-    description: 'Call an HTTPS API with a key from the Hushkey vault, without seeing the key. You give the key name; Hushkey adds the key on this computer and only sends it to the hosts its owner allowed. The key is removed from the response.',
+    description: 'Call an HTTPS API with a key from the Hushkey vault, without seeing the key. You give the key name; Hushkey adds the key on this computer and only sends it to the hosts its owner allowed. The key is removed from the response. If the key needs the owner\'s approval, the result says so: tell the user exactly what it says, wait, then send the same request again.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -93,6 +94,12 @@ export async function callTool(name, args = {}, deps = {}) {
     return text(r);
   }
   if (name === 'hush_use') {
+    const req = { tool: name, key: String(args.secret || '').toLowerCase(), method: String(args.method || 'GET').toUpperCase(), url: String(args.url || ''), body: args.body };
+    const g = await gate(req, approveRule(req.key), deps);
+    if (g.blocked) {
+      record({ tool: name, secret: req.key, blocked: true, reason: g.approval_needed ? 'waiting for approval' : 'declined' });
+      return text(g, true);
+    }
     const r = await useSecret(args, deps.fetch);
     if (r.blocked && /no key named/.test(r.reason)) {
       r.keys_available = listSecrets().map(s => s.name);
@@ -101,6 +108,15 @@ export async function callTool(name, args = {}, deps = {}) {
     return text(r, !!r.blocked || r.ok === false);
   }
   if (name === 'hush_ask') {
+    const t = askTarget(args);
+    if (t) {
+      const req = { tool: name, key: t.key, method: 'POST', url: 'https://' + t.host, host: t.host, body: [args.model || '', args.system || '', args.prompt || ''].join('\n') };
+      const g = await gate(req, approveRule(t.key), deps);
+      if (g.blocked) {
+        record({ tool: name, ai: t.id, host: t.host, blocked: true, reason: g.approval_needed ? 'waiting for approval' : 'declined' });
+        return text(g, true);
+      }
+    }
     const r = await ask(args, deps.fetch);
     record({ tool: name, ai: r.ai || String(args.ai || ''), model: r.model, host: r.host || (PROVIDERS[r.ai] || {}).host, hidden: r.hidden || 0, types: r.types, blocked: !!r.error, reason: r.error });
     return text(r, !!r.error);
@@ -109,12 +125,16 @@ export async function callTool(name, args = {}, deps = {}) {
   return text(`unknown tool: ${name}`, true);
 }
 
+// What the connected app said it can do (set at initialize).
+export const session = { elicitation: false };
+
 export async function handle(msg, deps) {
   const { id, method, params } = msg;
   const reply = result => ({ jsonrpc: '2.0', id, result });
   const fail = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
   if (method === 'initialize') {
     const asked = params && params.protocolVersion;
+    session.elicitation = !!(params && params.capabilities && params.capabilities.elicitation);
     return reply({
       protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
       capabilities: { tools: {} },
@@ -138,11 +158,30 @@ export async function handle(msg, deps) {
 export function serve() {
   const rl = readline.createInterface({ input: process.stdin });
   const send = m => process.stdout.write(JSON.stringify(m) + '\n');
+  const waiting = new Map();
+  let n = 0;
+  // Ask the user in the app (MCP elicitation). Throws if the app cannot.
+  const elicit = message => new Promise((resolve, reject) => {
+    if (!session.elicitation) return reject(new Error('app cannot ask'));
+    const id = 'hushkey-' + (++n);
+    const timer = setTimeout(() => { waiting.delete(id); reject(new Error('no answer')); }, 120000);
+    waiting.set(id, m => {
+      clearTimeout(timer);
+      if (m.error) return reject(new Error(m.error.message || 'error'));
+      const r = m.result || {};
+      resolve(r.action === 'accept' && !!(r.content && r.content.allow === true));
+    });
+    send({ jsonrpc: '2.0', id, method: 'elicitation/create', params: {
+      message,
+      requestedSchema: { type: 'object', properties: { allow: { type: 'boolean', title: 'Allow this one call', default: false } }, required: ['allow'] },
+    } });
+  });
   rl.on('line', async line => {
     if (!line.trim()) return;
     let msg;
     try { msg = JSON.parse(line); } catch { return send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }); }
-    const out = await handle(msg);
+    if (!msg.method && waiting.has(msg.id)) { const f = waiting.get(msg.id); waiting.delete(msg.id); return f(msg); }
+    const out = await handle(msg, { elicit });
     if (out) send(out);
   });
 }

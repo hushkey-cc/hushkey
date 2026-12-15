@@ -1,6 +1,6 @@
 {
   "name": "hushkey-mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Privacy shield and key vault for AI agents. Local MCP server: hides private details before they reach any AI, and lets agents use API keys without seeing them.",
   "type": "module",
   "bin": {

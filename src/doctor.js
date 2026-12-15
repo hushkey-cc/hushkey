@@ -159,6 +159,11 @@ export async function doctor(opts = {}) {
     if (ready.length) add(OK, 'hush_ask', 'ready for: ' + ready.join(', '));
     else add(WARN, 'hush_ask', 'no AI key yet. Other tools work without one', 'To ask another AI, add your own key, e.g.: hushkey-mcp vault add anthropic --host api.anthropic.com');
     for (const w of wrongHost) add(WARN, 'hush_ask', `key "${w.split(' ')[0]}" is not allowed to go to its AI`, `Add it again with the right host: ${w}`);
+    if (secrets.length) {
+      const asking = secrets.filter(s => s.approve && s.approve !== 'off');
+      if (asking.length === secrets.length) add(OK, 'Approval', `every key asks before sending (${asking.map(s => s.name + ': ' + s.approve).join(', ')})`);
+      else add(WARN, 'Approval', `${secrets.length - asking.length} of ${secrets.length} keys send without asking you`, 'To be asked before writes: hushkey-mcp vault approve NAME write');
+    }
   }
 
   // 7. App configs
